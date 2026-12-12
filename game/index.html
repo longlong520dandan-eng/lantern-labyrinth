@@ -3,840 +3,499 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Lantern Labyrinth — Maze Escape</title>
+<title>Lantern Labyrinth — a maze escape game</title>
 <style>
-  :root{
-    --ink:#f3ead8; --muted:#b8ab90; --panel:#171a26; --panel2:#20243a;
-    --gold:#ffcf5c; --amber:#ff9d45; --teal:#39d0c4; --red:#ff5d6c;
-    --line:rgba(255,220,160,.18);
-  }
-  *{box-sizing:border-box;margin:0;padding:0}
-  html,body{height:100%}
-  body{
-    font-family:"Segoe UI",system-ui,-apple-system,Roboto,Helvetica,Arial,sans-serif;
-    background:radial-gradient(1100px 650px at 50% -10%,#2b2f52 0%,#141625 55%,#0a0b14 100%);
-    color:var(--ink);display:flex;flex-direction:column;align-items:center;
-    padding:14px 12px 18px;min-height:100%;user-select:none;
-  }
-  header{width:min(1060px,100%);display:flex;align-items:center;gap:14px;margin-bottom:10px}
-  .logo{font-size:26px;font-weight:800;letter-spacing:.4px;white-space:nowrap}
-  .logo span{color:var(--gold)}
-  .logo small{display:block;font-size:11px;font-weight:600;color:var(--muted);letter-spacing:2.2px}
-  .hud{flex:1;display:flex;align-items:center;justify-content:space-around;gap:8px;
-    background:linear-gradient(180deg,var(--panel2),var(--panel));
-    border:1px solid var(--line);border-radius:14px;padding:7px 14px;
-    box-shadow:0 8px 24px rgba(0,0,0,.4)}
-  .stat{text-align:center;min-width:64px}
-  .stat b{display:block;font-size:20px;font-variant-numeric:tabular-nums;line-height:1.15}
-  .stat i{font-style:normal;font-size:10px;letter-spacing:1.6px;color:var(--muted);font-weight:700}
-  .stat .gold{color:var(--gold)} .stat .teal{color:var(--teal)}
-  .hearts{font-size:17px;letter-spacing:2px;color:var(--red)}
-  .wrap{width:min(1060px,100%);display:flex;gap:12px;align-items:flex-start}
-  .stage{position:relative;flex:1;min-width:0}
-  canvas#game{width:100%;display:block;border-radius:16px;border:1px solid var(--line);
-    box-shadow:0 18px 44px rgba(0,0,0,.55);background:#0c0e18;cursor:pointer}
-  aside{width:218px;flex:none;display:flex;flex-direction:column;gap:10px}
-  .card{background:linear-gradient(180deg,var(--panel2),var(--panel));border:1px solid var(--line);
-    border-radius:14px;padding:10px 12px;box-shadow:0 8px 24px rgba(0,0,0,.35)}
-  .card h3{font-size:11px;letter-spacing:2px;color:var(--muted);margin-bottom:7px}
-  canvas#minimap{width:100%;display:block;border-radius:9px;background:#080912}
-  .legend{font-size:12.5px;line-height:1.85;color:#ddd2ba}
-  .legend .sw{display:inline-block;width:11px;height:11px;border-radius:3px;margin-right:7px;vertical-align:-1px}
-  .btns{display:flex;gap:8px}
-  button{flex:1;background:linear-gradient(180deg,#39406b,#272c4c);color:var(--ink);
-    border:1px solid var(--line);border-radius:10px;padding:9px 6px;font-size:13.5px;
-    font-weight:700;cursor:pointer}
-  button:hover{filter:brightness(1.18)}
-  button.primary{background:linear-gradient(180deg,#ffb84d,#f28c28);color:#2a1802;border-color:#ffd28a}
-  .overlay{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;
-    background:rgba(6,7,14,.62);border-radius:16px;backdrop-filter:blur(2px);z-index:5}
-  .overlay.hidden{display:none}
-  .sheet{text-align:center;max-width:520px;padding:26px 34px;border-radius:18px;
-    background:linear-gradient(180deg,rgba(38,42,70,.96),rgba(20,22,38,.97));
-    border:1px solid rgba(255,207,92,.35);box-shadow:0 24px 60px rgba(0,0,0,.6)}
-  .sheet h1{font-size:40px;letter-spacing:.5px}
-  .sheet h1 span{color:var(--gold)}
-  .sheet h2{font-size:31px}
-  .sheet p{color:#d8ccb0;margin:10px 0 4px;font-size:15px;line-height:1.55}
-  .sheet .keys{font-size:13px;color:var(--muted);margin-top:10px;line-height:1.7}
-  .sheet .keys b{color:var(--ink);background:rgba(255,255,255,.09);border:1px solid var(--line);
-    border-radius:5px;padding:0 6px;font-weight:700}
-  .diff{display:flex;gap:9px;justify-content:center;margin:16px 0 6px}
-  .diff button{flex:none;padding:10px 18px;font-size:14.5px}
-  .diff button.sel{background:linear-gradient(180deg,#ffb84d,#f28c28);color:#2a1802;border-color:#ffd28a}
-  .stars{font-size:40px;letter-spacing:8px;color:var(--gold);text-shadow:0 0 18px rgba(255,190,60,.55)}
-  .stars .off{color:#4a4e68;text-shadow:none}
-  .winstats{display:flex;gap:22px;justify-content:center;margin:12px 0 4px}
-  .winstats b{display:block;font-size:23px;font-variant-numeric:tabular-nums}
-  .winstats i{font-style:normal;font-size:10px;letter-spacing:1.6px;color:var(--muted);font-weight:700}
-  footer{width:min(1060px,100%);margin-top:10px;color:var(--muted);font-size:12.5px;
-    display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap}
-  #toast{position:absolute;left:50%;top:16px;transform:translateX(-50%);z-index:6;
-    background:rgba(16,18,32,.92);border:1px solid rgba(255,207,92,.5);color:var(--gold);
-    font-weight:800;font-size:16px;padding:8px 18px;border-radius:999px;opacity:0;
-    transition:opacity .25s;pointer-events:none;white-space:nowrap}
+  html,body{margin:0;padding:0;background:#0b0e1a;color:#e8e4d8;
+    font-family:Georgia,'Times New Roman',serif;min-height:100vh}
+  #wrap{display:flex;flex-direction:column;align-items:center;gap:8px;padding:14px 8px}
+  h1{margin:2px 0;font-size:26px;letter-spacing:3px;color:#f5c86b;font-weight:normal}
+  canvas{background:#11162b;border:2px solid #3a4066;border-radius:8px;
+    box-shadow:0 10px 40px rgba(0,0,0,.6);cursor:pointer}
+  #hint{font-size:13px;color:#9aa3c7}
 </style>
 </head>
 <body>
-<header>
-  <div class="logo">🏮 Lantern <span>Labyrinth</span><small>MAZE ESCAPE</small></div>
-  <div class="hud">
-    <div class="stat"><b id="hLevel">1</b><i>LEVEL</i></div>
-    <div class="stat"><b id="hTime" class="gold">0:00.0</b><i>TIME</i></div>
-    <div class="stat"><b id="hSteps">0</b><i>STEPS</i></div>
-    <div class="stat"><b id="hGems" class="teal">◆ 0/0</b><i>GEMS</i></div>
-    <div class="stat"><b id="hKey">🗝 —</b><i>KEY</i></div>
-    <div class="stat"><b id="hScore" class="gold">0</b><i>SCORE</i></div>
-    <div class="stat"><b class="hearts" id="hHearts">♥♥♥</b><i>HEALTH</i></div>
-  </div>
-</header>
-
-<div class="wrap">
-  <div class="stage">
-    <canvas id="game" width="812" height="560"></canvas>
-    <div id="toast"></div>
-    <div class="overlay" id="menu">
-      <div class="sheet">
-        <h1>🏮 Lantern <span>Labyrinth</span></h1>
-        <p>Your lantern is the only light in the dark. Find the <b style="color:var(--gold)">golden key</b>,
-           unlock the <b style="color:var(--gold)">exit portal ★</b>, and escape —
-           grab gems, dodge the wraiths, and mind the spikes.
-           Your map fills in as you explore.</p>
-        <div class="diff" id="diffRow">
-          <button data-d="0">🌱 Sprout</button>
-          <button data-d="1" class="sel">🔥 Explorer</button>
-          <button data-d="2">💀 Nightmare</button>
-        </div>
-        <button class="primary" id="startBtn" style="width:100%;padding:13px;font-size:17px">▶ &nbsp;Enter the Labyrinth</button>
-        <div class="keys"><b>W A S D</b> / <b>←↑↓→</b> move &nbsp;·&nbsp; <b>Click</b> a corridor to walk there<br>
-        <b>Shift</b> sprint &nbsp;·&nbsp; <b>R</b> restart level &nbsp;·&nbsp; <b>P</b> pause &nbsp;·&nbsp; <b>M</b> mute</div>
-      </div>
-    </div>
-    <div class="overlay hidden" id="win">
-      <div class="sheet">
-        <h2 id="winTitle">✨ You Escaped!</h2>
-        <div class="stars" id="winStars">★★★</div>
-        <div class="winstats">
-          <div><b id="wTime">0:00</b><i>TIME</i></div>
-          <div><b id="wSteps">0</b><i>STEPS</i></div>
-          <div><b id="wGems">0</b><i>GEMS</i></div>
-          <div><b id="wScore">0</b><i>SCORE</i></div>
-        </div>
-        <p id="winNote"></p>
-        <div class="diff">
-          <button id="againBtn">↻ Replay</button>
-          <button class="primary" id="nextBtn" style="flex:none;padding:10px 22px">Next Level ▶</button>
-        </div>
-      </div>
-    </div>
-    <div class="overlay hidden" id="dead">
-      <div class="sheet">
-        <h2>👻 The Wraiths Got You</h2>
-        <p id="deadNote">The lantern flickers out… but the labyrinth remembers your map.</p>
-        <div class="diff"><button class="primary" id="retryBtn" style="flex:none;padding:11px 26px">↻ Try Again</button></div>
-      </div>
-    </div>
-  </div>
-
-  <aside>
-    <div class="card">
-      <h3>🗺 EXPLORED MAP</h3>
-      <canvas id="minimap" width="194" height="150"></canvas>
-      <div style="font-size:12px;color:var(--muted);margin-top:6px">
-        Explored <b id="hExplore" style="color:var(--teal)">0%</b> — the map fills as you go.</div>
-    </div>
-    <div class="card legend">
-      <h3>LEGEND</h3>
-      <span class="sw" style="background:#ffd76a"></span>You (lantern bearer)<br>
-      <span class="sw" style="background:#ffcf5c"></span>★ Exit portal (locked)<br>
-      <span class="sw" style="background:#ffb84d"></span>🗝 Golden key<br>
-      <span class="sw" style="background:#39d0c4"></span>◆ Gem (+100)<br>
-      <span class="sw" style="background:#b18cff"></span>👻 Wraith — avoid!<br>
-      <span class="sw" style="background:#8d99b8"></span>Spike trap
-    </div>
-    <div class="btns">
-      <button id="pauseBtn">⏸ Pause</button>
-      <button id="restartBtn">↻ Restart</button>
-      <button id="muteBtn">🔊</button>
-    </div>
-  </aside>
+<div id="wrap">
+  <h1>🏮 LANTERN LABYRINTH</h1>
+  <canvas id="cv" width="1024" height="640"></canvas>
+  <div id="hint">WASD / arrows move &nbsp;·&nbsp; click a corridor to walk there &nbsp;·&nbsp;
+    Shift sprint &nbsp;·&nbsp; R restart &nbsp;·&nbsp; P pause &nbsp;·&nbsp; M mute</div>
 </div>
-
-<footer>
-  <span>Find the key → unlock the ★ exit portal. Fewer steps &amp; faster time = more stars.</span>
-  <span id="bestLine"></span>
-</footer>
-
 <script>
-"use strict";
-/* ================= Lantern Labyrinth =================
-   Original maze-escape game. Canvas art + WebAudio only, no assets,
-   no network. Maze = recursive backtracker with braided loops. */
-
-// ---------- utils / seeded rng ----------
-const $=id=>document.getElementById(id);
-const clamp=(v,a,b)=>v<a?a:v>b?b:v;
-const lerp=(a,b,t)=>a+(b-a)*t;
-function mulberry(seed){let s=seed>>>0;return()=>{s=(s+0x6D2B79F5)>>>0;let t=s;
-  t=Math.imul(t^(t>>>15),t|1);t^=t+Math.imul(t^(t>>>7),t|61);
-  return((t^(t>>>14))>>>0)/4294967296;};}
-const params=new URLSearchParams(location.search);
-const SHOT=params.get("shot")||"";
-let seedBase=parseInt(params.get("seed")||"20261212",10)||20261212;
-const fmtTime=s=>{const m=Math.floor(s/60),ss=s-m*60;
-  return m+":"+(ss<10?"0":"")+ss.toFixed(1);};
-
-// ---------- audio ----------
-let AC=null,muted=false;
-function audio(){if(!AC){try{AC=new (window.AudioContext||window.webkitAudioContext)();}catch(e){}}
-  if(AC&&AC.state==="suspended")AC.resume();return AC;}
-function tone(f,d,type,vol,slide){if(muted||!audio())return;const t=AC.currentTime;
-  const o=AC.createOscillator(),g=AC.createGain();o.type=type||"sine";
-  o.frequency.setValueAtTime(f,t);
-  if(slide)o.frequency.exponentialRampToValueAtTime(Math.max(30,f+slide),t+d);
-  g.gain.setValueAtTime(vol||.12,t);g.gain.exponentialRampToValueAtTime(.0001,t+d);
-  o.connect(g).connect(AC.destination);o.start(t);o.stop(t+d+.02);}
-const sfx={
-  step:()=>tone(180+Math.random()*40,.05,"triangle",.025),
-  gem:()=>{tone(1180,.12,"sine",.1);setTimeout(()=>tone(1560,.16,"sine",.09),55);},
-  key:()=>{[660,880,1320].forEach((f,i)=>setTimeout(()=>tone(f,.18,"triangle",.11),i*80));},
-  hurt:()=>tone(220,.28,"sawtooth",.12,-140),
-  locked:()=>tone(140,.18,"square",.07),
-  win:()=>{[523,659,784,1046,1318].forEach((f,i)=>setTimeout(()=>tone(f,.32,"triangle",.12),i*110));},
-  click:()=>tone(720,.06,"triangle",.06),
-};
-// ---------- maze generation ----------
-const DIRS=[{x:0,y:-1,w:0},{x:1,y:0,w:1},{x:0,y:1,w:2},{x:-1,y:0,w:3}]; // N E S W
-function genMaze(cols,rows,rng){
-  const cells=[];
-  for(let y=0;y<rows;y++)for(let x=0;x<cols;x++)
-    cells.push({x,y,walls:[1,1,1,1],vis:false});
-  const at=(x,y)=>(x<0||y<0||x>=cols||y>=rows)?null:cells[y*cols+x];
-  const stack=[at(0,0)];at(0,0).vis=true;
-  while(stack.length){
-    const c=stack[stack.length-1];
-    const opts=DIRS.filter(d=>{const n=at(c.x+d.x,c.y+d.y);return n&&!n.vis;});
-    if(!opts.length){stack.pop();continue;}
-    const d=opts[(rng()*opts.length)|0],n=at(c.x+d.x,c.y+d.y);
-    c.walls[d.w]=0;n.walls[(d.w+2)%4]=0;n.vis=true;stack.push(n);
-  }
-  // braid: knock out some extra walls to create loops / shortcuts
-  const braids=Math.floor(cols*rows*0.09);
-  for(let i=0;i<braids;i++){
-    const c=cells[(rng()*cells.length)|0];
-    const d=DIRS[(rng()*4)|0],n=at(c.x+d.x,c.y+d.y);
-    if(n&&c.walls[d.w]){c.walls[d.w]=0;n.walls[(d.w+2)%4]=0;}
-  }
-  return cells;
-}
-function bfs(cells,cols,rows,sx,sy){
-  const dist=new Int32Array(cols*rows).fill(-1),prev=new Int32Array(cols*rows).fill(-1);
-  const q=[sy*cols+sx];dist[q[0]]=0;
-  for(let h=0;h<q.length;h++){
-    const i=q[h],x=i%cols,y=(i/cols)|0,c=cells[i];
-    for(const d of DIRS){if(c.walls[d.w])continue;
-      const nx=x+d.x,ny=y+d.y;if(nx<0||ny<0||nx>=cols||ny>=rows)continue;
-      const ni=ny*cols+nx;if(dist[ni]<0){dist[ni]=dist[i]+1;prev[ni]=i;q.push(ni);}}
-  }
-  return{dist,prev};
-}
-function pathTo(prev,cols,ti){const p=[];let i=ti;
-  while(i>=0){p.push({x:i%cols,y:(i/cols)|0});i=prev[i];}return p.reverse();}
-
-// ---------- game state ----------
-const DIFFS=[
-  {name:"Sprout",  cols:13,rows:10,wraiths:1,gems:8, spikes:3, sight:3.4},
-  {name:"Explorer",cols:17,rows:12,wraiths:2,gems:12,spikes:6, sight:3.0},
-  {name:"Nightmare",cols:21,rows:14,wraiths:4,gems:16,spikes:10,sight:2.6},
+'use strict';
+const cv = document.getElementById('cv'), ctx = cv.getContext('2d');
+const W = 1024, H = 640, SIDE = 300, PLAY_W = W - SIDE;
+const DIRS = [[0,-1],[1,0],[0,1],[-1,0]];
+const DIFFS = [
+  {name:'Ember',  cols:15, rows:11, wraiths:1, traps:3, gems:6},
+  {name:'Flame',  cols:19, rows:13, wraiths:2, traps:5, gems:9},
+  {name:'Inferno',cols:23, rows:15, wraiths:3, traps:8, gems:12},
 ];
-const cv=$("game"),ctx=cv.getContext("2d");
-const mm=$("minimap"),mmx=mm.getContext("2d");
-const TILE=46;
-let G=null,diff=1,totalScore=0,running=false,paused=false,lastT=0;
-let toastTimer=null;
-function toast(msg){const t=$("toast");t.textContent=msg;t.style.opacity=1;
-  clearTimeout(toastTimer);toastTimer=setTimeout(()=>t.style.opacity=0,1900);}
+let screen = 'menu', diff = 1, level = 1, score = 0, muted = false;
+let maze = null, player = null, wraiths = [], gems = [], traps = [];
+let keyPos = null, exitPos = null, hasKey = false, explored = null;
+let steps = 0, hearts = 3, elapsed = 0, shortest = 0, invuln = 0, msg = '', msgT = 0;
+let pathQueue = [], keysDown = {}, lastTs = 0, animT = 0, audioCtx = null;
 
-function newLevel(level){
-  const d=DIFFS[diff];
-  const cols=d.cols+Math.min(8,(level-1)*2),rows=d.rows+Math.min(6,level-1);
-  const rng=mulberry(seedBase+level*7919+diff*104729);
-  const cells=genMaze(cols,rows,rng);
-  const start={x:0,y:rows-1};
-  const {dist,prev}=bfs(cells,cols,rows,start.x,start.y);
-  // exit = farthest cell from start; key = far cell in a different direction
-  let exit=start,best=-1;
-  cells.forEach((c,i)=>{if(dist[i]>best){best=dist[i];exit={x:c.x,y:c.y};}});
-  const fromExit=bfs(cells,cols,rows,exit.x,exit.y).dist;
-  let key=start,ks=-1;
-  cells.forEach((c,i)=>{const s=Math.min(dist[i],fromExit[i]);
-    if(s>ks&&!(c.x===exit.x&&c.y===exit.y)){ks=s;key={x:c.x,y:c.y};}});
-  const par=dist[exit.y*cols+exit.x];
-  const taken=new Set([start.y*cols+start.x,exit.y*cols+exit.x,key.y*cols+key.x]);
-  const scatter=n=>{const out=[];let guard=0;
-    while(out.length<n&&guard++<3000){
-      const i=(rng()*cells.length)|0;
-      if(taken.has(i)||dist[i]<4)continue;taken.add(i);
-      out.push({x:i%cols,y:(i/cols)|0});}
-    return out;};
-  const gems=scatter(d.gems).map(p=>({...p,got:false,ph:rng()*6.28}));
-  const spikes=scatter(d.spikes).map(p=>({...p,ph:rng()*2.4}));
-  const wraiths=scatter(d.wraiths+Math.min(2,level-1)).map(p=>({
-    px:(p.x+.5)*TILE,py:(p.y+.5)*TILE,tx:p.x,ty:p.y,ph:rng()*6.28,
-    speed:52+diff*14+level*3,home:p}));
-  G={level,cols,rows,cells,start,exit,key,par,gems,spikes,wraiths,
-     explored:new Uint8Array(cols*rows),
-     px:(start.x+.5)*TILE,py:(start.y+.5)*TILE,vx:0,vy:0,face:1,walk:0,
-     cellX:start.x,cellY:start.y,steps:0,time:0,score:0,hearts:3,
-     hasKey:false,gemsGot:0,invuln:0,path:[],pathI:0,particles:[],
-     camX:0,camY:0,over:false,lockMsgAt:-9,stepSnd:0,rng};
-  reveal();updateHUD();
-  $("bestLine").textContent="Level "+level+" · "+d.name+" · shortest escape ≈ "+par+" steps";
+function beep(freq, dur, type, vol) {
+  if (muted) return;
+  try {
+    audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
+    const o = audioCtx.createOscillator(), g = audioCtx.createGain();
+    o.type = type || 'sine'; o.frequency.value = freq;
+    g.gain.setValueAtTime(vol || 0.08, audioCtx.currentTime);
+    g.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + dur);
+    o.connect(g).connect(audioCtx.destination); o.start(); o.stop(audioCtx.currentTime + dur);
+  } catch (e) { /* audio is optional */ }
 }
-function reveal(){
-  if(!G)return;const r=DIFFS[diff].sight;
-  const cx=G.px/TILE-.5,cy=G.py/TILE-.5;
-  for(let y=0;y<G.rows;y++)for(let x=0;x<G.cols;x++){
-    const dx=x-cx,dy=y-cy;
-    if(dx*dx+dy*dy<=r*r)G.explored[y*G.cols+x]=1;}
-}
-function exploredPct(){let n=0;for(const v of G.explored)n+=v;
-  return Math.round(100*n/G.explored.length);}
-// ---------- movement / collision ----------
-// walls as segments in pixel space, rebuilt per level
-let wallSegs=[];
-function buildSegs(){
-  wallSegs=[];const T=TILE;
-  for(const c of G.cells){
-    const x=c.x*T,y=c.y*T;
-    if(c.walls[0])wallSegs.push([x,y,x+T,y]);
-    if(c.walls[3])wallSegs.push([x,y,x,y+T]);
-    if(c.y===G.rows-1&&c.walls[2])wallSegs.push([x,y+T,x+T,y+T]);
-    if(c.x===G.cols-1&&c.walls[1])wallSegs.push([x+T,y,x+T,y+T]);
-  }
-}
-function collide(px,py,r){
-  // push circle out of nearby wall segments
-  for(let iter=0;iter<2;iter++)for(const s of wallSegs){
-    const dx=s[2]-s[0],dy=s[3]-s[1],len2=dx*dx+dy*dy||1;
-    let t=((px-s[0])*dx+(py-s[1])*dy)/len2;t=clamp(t,0,1);
-    const qx=s[0]+dx*t,qy=s[1]+dy*t;
-    let ox=px-qx,oy=py-qy;const d2=ox*ox+oy*oy;
-    if(d2<r*r){const d=Math.sqrt(d2)||.001,pen=(r-d);
-      if(d<.01){ox=0;oy=-1;}else{ox/=d;oy/=d;}
-      px+=ox*pen;py+=oy*pen;}
-  }
-  return[px,py];
-}
-const keys={};
-addEventListener("keydown",e=>{
-  const k=e.key.toLowerCase();
-  if(["arrowup","arrowdown","arrowleft","arrowright"," "].includes(k))e.preventDefault();
-  keys[k]=true;audio();
-  if(k==="m")toggleMute();
-  if(k==="p"||k==="escape")togglePause();
-  if(k==="r"&&running&&!G.over)restart();
-  if((k==="enter"||k===" ")&&!running)startGame();
-});
-addEventListener("keyup",e=>{keys[e.key.toLowerCase()]=false;});
-cv.addEventListener("click",e=>{
-  if(!running||paused||G.over)return;audio();
-  const r=cv.getBoundingClientRect();
-  const mx=(e.clientX-r.left)*cv.width/r.width+G.camX;
-  const my=(e.clientY-r.top)*cv.height/r.height+G.camY;
-  const tx=clamp(Math.floor(mx/TILE),0,G.cols-1),ty=clamp(Math.floor(my/TILE),0,G.rows-1);
-  const {prev,dist}=bfs(G.cells,G.cols,G.rows,G.cellX,G.cellY);
-  if(dist[ty*G.cols+tx]<0)return;
-  G.path=pathTo(prev,G.cols,ty*G.cols+tx).slice(1);G.pathI=0;
-  burst(mx,my,"#ffcf5c",8);
-});
-function burst(x,y,color,n){for(let i=0;i<n;i++){const a=Math.random()*6.28,s=30+Math.random()*90;
-  G.particles.push({x,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s-30,life:.6+Math.random()*.4,
-    max:1,color,r:2+Math.random()*2.5});}}
+const sfx = {
+  gem: () => { beep(1180, .12, 'sine', .07); setTimeout(() => beep(1560, .15, 'sine', .06), 60); },
+  key: () => { [660, 880, 1320].forEach((f, i) => setTimeout(() => beep(f, .18, 'triangle', .09), i * 90)); },
+  hurt: () => beep(160, .3, 'sawtooth', .1),
+  win: () => { [523, 659, 784, 1046].forEach((f, i) => setTimeout(() => beep(f, .3, 'triangle', .1), i * 130)); },
+  locked: () => beep(220, .2, 'square', .05),
+};
 
-function hurt(srcX,srcY){
-  if(G.invuln>0||G.over)return;
-  G.hearts--;G.invuln=1.6;sfx.hurt();updateHUD();
-  burst(G.px,G.py,"#ff5d6c",16);
-  const dx=G.px-srcX,dy=G.py-srcY,d=Math.hypot(dx,dy)||1;
-  G.px+=dx/d*26;G.py+=dy/d*26;
-  [G.px,G.py]=collide(G.px,G.py,13);
-  if(G.hearts<=0){G.over=true;running=false;
-    $("dead").classList.remove("hidden");}
-  else toast("💔 Ouch! "+G.hearts+" heart"+(G.hearts>1?"s":"")+" left");
-}
-
-function update(dt){
-  if(!G||G.over)return;
-  G.time+=dt;if(G.invuln>0)G.invuln-=dt;
-  // input direction
-  let ix=0,iy=0;
-  if(keys.w||keys.arrowup)iy-=1;if(keys.s||keys.arrowdown)iy+=1;
-  if(keys.a||keys.arrowleft)ix-=1;if(keys.d||keys.arrowright)ix+=1;
-  if(ix||iy)G.path=[];
-  else if(G.path.length&&G.pathI<G.path.length){
-    const t=G.path[G.pathI],tx=(t.x+.5)*TILE,ty=(t.y+.5)*TILE;
-    const dx=tx-G.px,dy=ty-G.py,d=Math.hypot(dx,dy);
-    if(d<5)G.pathI++;else{ix=dx/d;iy=dy/d;}
+// ---------- maze generation: recursive backtracker + braided loops ----------
+function genMaze(cols, rows) {
+  const cells = [];
+  for (let y = 0; y < rows; y++) for (let x = 0; x < cols; x++)
+    cells.push({x, y, walls: [true, true, true, true], seen: false});
+  const at = (x, y) => (x < 0 || y < 0 || x >= cols || y >= rows) ? null : cells[y * cols + x];
+  const stack = [at(0, 0)]; at(0, 0).seen = true;
+  while (stack.length) {
+    const cur = stack[stack.length - 1];
+    const opts = [];
+    DIRS.forEach((d, i) => { const n = at(cur.x + d[0], cur.y + d[1]); if (n && !n.seen) opts.push([i, n]); });
+    if (!opts.length) { stack.pop(); continue; }
+    const [i, nxt] = opts[(Math.random() * opts.length) | 0];
+    cur.walls[i] = false; nxt.walls[(i + 2) % 4] = false; nxt.seen = true; stack.push(nxt);
   }
-  const sprint=(keys.shift)?1.45:1;
-  const speed=168*sprint;
-  const mag=Math.hypot(ix,iy)||1;
-  const tvx=ix/mag*speed*(ix||iy?1:0),tvy=iy/mag*speed*(ix||iy?1:0);
-  G.vx=lerp(G.vx,tvx,1-Math.pow(.0001,dt));
-  G.vy=lerp(G.vy,tvy,1-Math.pow(.0001,dt));
-  G.px+=G.vx*dt;G.py+=G.vy*dt;
-  [G.px,G.py]=collide(G.px,G.py,13);
-  G.px=clamp(G.px,14,G.cols*TILE-14);G.py=clamp(G.py,14,G.rows*TILE-14);
-  const moving=Math.hypot(G.vx,G.vy)>24;
-  if(moving){G.walk+=dt*Math.hypot(G.vx,G.vy)*.055;
-    if(Math.abs(G.vx)>12)G.face=G.vx>0?1:-1;
-    G.stepSnd-=dt;if(G.stepSnd<=0){sfx.step();G.stepSnd=sprint>1?.21:.3;}}
-  const cx=clamp(Math.floor(G.px/TILE),0,G.cols-1),cy=clamp(Math.floor(G.py/TILE),0,G.rows-1);
-  if(cx!==G.cellX||cy!==G.cellY){G.cellX=cx;G.cellY=cy;G.steps++;reveal();}
-  // pickups
-  for(const g of G.gems){if(g.got)continue;
-    if(Math.hypot(G.px-(g.x+.5)*TILE,G.py-(g.y+.5)*TILE)<24){
-      g.got=true;G.gemsGot++;G.score+=100;sfx.gem();
-      burst((g.x+.5)*TILE,(g.y+.5)*TILE,"#39d0c4",14);
-      toast("◆ Gem! +100  ("+G.gemsGot+"/"+G.gems.length+")");updateHUD();}}
-  if(!G.hasKey&&Math.hypot(G.px-(G.key.x+.5)*TILE,G.py-(G.key.y+.5)*TILE)<26){
-    G.hasKey=true;G.score+=250;sfx.key();
-    burst((G.key.x+.5)*TILE,(G.key.y+.5)*TILE,"#ffcf5c",22);
-    toast("🗝 Golden key! Now reach the ★ exit portal");updateHUD();}
-  // spikes: 2.4s cycle, up for last 1.1s
-  for(const s of G.spikes){
-    const phase=(G.time+s.ph)%2.4;
-    if(phase>1.3&&G.cellX===s.x&&G.cellY===s.y&&
-       Math.hypot(G.px-(s.x+.5)*TILE,G.py-(s.y+.5)*TILE)<17)
-      hurt((s.x+.5)*TILE,(s.y+.5)*TILE+8);
-  }
-  // wraiths: wander corridors, drift toward player when close
-  for(const w of G.wraiths){
-    const wcx=clamp(Math.floor(w.px/TILE),0,G.cols-1),wcy=clamp(Math.floor(w.py/TILE),0,G.rows-1);
-    const pd=Math.hypot(G.px-w.px,G.py-w.py);
-    if(Math.hypot(w.px-(w.tx+.5)*TILE,w.py-(w.ty+.5)*TILE)<6){
-      const c=G.cells[wcy*G.cols+wcx];
-      let opts=DIRS.filter(d=>!c.walls[d.w]);
-      if(pd<TILE*3.2){ // hunt: prefer direction reducing distance
-        opts.sort((a,b)=>{
-          const da=Math.hypot(G.px-(wcx+a.x+.5)*TILE,G.py-(wcy+a.y+.5)*TILE);
-          const db=Math.hypot(G.px-(wcx+b.x+.5)*TILE,G.py-(wcy+b.y+.5)*TILE);
-          return da-db;});
-        if(Math.random()<.75)opts=[opts[0]];
+  // braid: knock out some dead-end walls so loops exist
+  for (const c of cells) {
+    if (c.walls.filter(Boolean).length === 3 && Math.random() < 0.55) {
+      const closed = [0, 1, 2, 3].filter(i => c.walls[i] && at(c.x + DIRS[i][0], c.y + DIRS[i][1]));
+      if (closed.length) {
+        const i = closed[(Math.random() * closed.length) | 0];
+        c.walls[i] = false; at(c.x + DIRS[i][0], c.y + DIRS[i][1]).walls[(i + 2) % 4] = false;
       }
-      const d=opts[(Math.random()*opts.length)|0]||DIRS[0];
-      w.tx=clamp(wcx+d.x,0,G.cols-1);w.ty=clamp(wcy+d.y,0,G.rows-1);
-    }
-    const tx=(w.tx+.5)*TILE,ty=(w.ty+.5)*TILE;
-    const dx=tx-w.px,dy=ty-w.py,d=Math.hypot(dx,dy)||1;
-    const sp=w.speed*(pd<TILE*3.2?1.25:1);
-    w.px+=dx/d*sp*dt;w.py+=dy/d*sp*dt;w.ph+=dt*4;
-    if(pd<27)hurt(w.px,w.py);
-  }
-  // exit
-  const ex=(G.exit.x+.5)*TILE,ey=(G.exit.y+.5)*TILE;
-  if(Math.hypot(G.px-ex,G.py-ey)<25){
-    if(G.hasKey)winLevel();
-    else if(G.time-G.lockMsgAt>2.2){G.lockMsgAt=G.time;sfx.locked();
-      toast("🔒 Locked! Find the 🗝 golden key first");}
-  }
-  // particles
-  for(const p of G.particles){p.x+=p.vx*dt;p.y+=p.vy*dt;p.vy+=160*dt;p.life-=dt;}
-  G.particles=G.particles.filter(p=>p.life>0);
-  // camera
-  const vw=cv.width,vh=cv.height;
-  G.camX=clamp(G.px-vw/2,0,Math.max(0,G.cols*TILE-vw));
-  G.camY=clamp(G.py-vh/2,0,Math.max(0,G.rows*TILE-vh));
-  if(G.cols*TILE<vw)G.camX=(G.cols*TILE-vw)/2;
-  if(G.rows*TILE<vh)G.camY=(G.rows*TILE-vh)/2;
-  updateHUD();
-}
-function winLevel(){
-  G.over=true;running=false;sfx.win();
-  const timeBonus=Math.max(0,Math.round(600-G.time*4));
-  const stepBonus=Math.max(0,Math.round((G.par*2.2-G.steps)*4));
-  const heartBonus=G.hearts*150;
-  G.score+=timeBonus+stepBonus+heartBonus;totalScore+=G.score;
-  const ratio=G.steps/Math.max(1,G.par);
-  const stars=ratio<=1.55?3:ratio<=2.3?2:1;
-  $("winStars").innerHTML="★".repeat(stars)+'<span class="off">'+"★".repeat(3-stars)+"</span>";
-  $("winTitle").textContent="✨ Level "+G.level+" Escaped!";
-  $("wTime").textContent=fmtTime(G.time);
-  $("wSteps").textContent=G.steps;
-  $("wGems").textContent=G.gemsGot+"/"+G.gems.length;
-  $("wScore").textContent=G.score;
-  $("winNote").textContent="Time bonus +"+timeBonus+" · Step bonus +"+stepBonus+
-    " · Hearts +"+heartBonus+" · Total score "+totalScore;
-  $("win").classList.remove("hidden");
-  burst(G.px,G.py,"#ffcf5c",46);burst(G.px,G.py,"#39d0c4",30);
-  updateHUD();
-}
-// ---------- rendering ----------
-function hash2(x,y){let h=(x*374761393+y*668265263)^seedBase;
-  h=(h^(h>>13))*1274126177;return((h^(h>>16))>>>0)/4294967296;}
-function draw(){
-  const W=cv.width,H=cv.height,T=TILE;
-  ctx.fillStyle="#0a0c16";ctx.fillRect(0,0,W,H);
-  if(!G)return;
-  ctx.save();ctx.translate(-G.camX,-G.camY);
-  const x0=Math.max(0,Math.floor(G.camX/T)-1),x1=Math.min(G.cols-1,Math.ceil((G.camX+W)/T)+1);
-  const y0=Math.max(0,Math.floor(G.camY/T)-1),y1=Math.min(G.rows-1,Math.ceil((G.camY+H)/T)+1);
-  // floor
-  for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++){
-    const seen=G.explored[y*G.cols+x];
-    const px=x*T,py=y*T,h=hash2(x,y);
-    ctx.fillStyle=seen?(((x+y)%2)?"#2e3358":"#2a2f52"):"#181b2e";
-    ctx.fillRect(px,py,T,T);
-    if(seen){ // stone speckles + cracks
-      ctx.fillStyle="rgba(255,255,255,.05)";
-      ctx.fillRect(px+6+h*30,py+8+((h*7)%1)*28,3,2);
-      ctx.fillRect(px+10+((h*13)%1)*26,py+26+((h*3)%1)*12,2,2);
-      if(h>.82){ctx.strokeStyle="rgba(0,0,0,.28)";ctx.lineWidth=1;ctx.beginPath();
-        ctx.moveTo(px+8,py+T-9);ctx.lineTo(px+18,py+T-17);ctx.lineTo(px+27,py+T-12);ctx.stroke();}
-      ctx.strokeStyle="rgba(0,0,0,.22)";ctx.lineWidth=1;
-      ctx.strokeRect(px+.5,py+.5,T-1,T-1);
     }
   }
-  // start marker
-  ctx.fillStyle="rgba(57,208,196,.16)";
-  ctx.beginPath();ctx.arc((G.start.x+.5)*T,(G.start.y+.5)*T,17,0,6.29);ctx.fill();
-  ctx.fillStyle="#39d0c4";ctx.font="bold 10px sans-serif";ctx.textAlign="center";
-  ctx.fillText("START",(G.start.x+.5)*T,(G.start.y+.5)*T+30);
-  // spikes
-  for(const s of G.spikes){
-    if(!G.explored[s.y*G.cols+s.x])continue;
-    const px=s.x*T,py=s.y*T,phase=(G.time+s.ph)%2.4;
-    const up=phase>1.3?1:phase>1.05?(phase-1.05)/.25:0;
-    ctx.fillStyle="#171a2c";ctx.fillRect(px+5,py+T-12,T-10,7);
-    if(phase>0.8&&phase<=1.3){ctx.fillStyle="rgba(255,93,108,.5)";
-      ctx.fillRect(px+5,py+T-14,T-10,2);}
-    ctx.fillStyle="#aeb9d4";
-    for(let i=0;i<4;i++){const bx=px+9+i*9,bh=6+up*17;
-      ctx.beginPath();ctx.moveTo(bx,py+T-8);ctx.lineTo(bx+3.5,py+T-8-bh);
-      ctx.lineTo(bx+7,py+T-8);ctx.closePath();ctx.fill();}
-  }
-  // gems
-  for(const g of G.gems){if(g.got||!G.explored[g.y*G.cols+g.x])continue;
-    const cx=(g.x+.5)*T,cy=(g.y+.5)*T+Math.sin(G.time*3+g.ph)*3;
-    const gl=ctx.createRadialGradient(cx,cy,1,cx,cy,20);
-    gl.addColorStop(0,"rgba(57,208,196,.5)");gl.addColorStop(1,"rgba(57,208,196,0)");
-    ctx.fillStyle=gl;ctx.beginPath();ctx.arc(cx,cy,20,0,6.29);ctx.fill();
-    ctx.fillStyle="#39d0c4";ctx.strokeStyle="#c9fff8";ctx.lineWidth=1.4;
-    ctx.beginPath();ctx.moveTo(cx,cy-11);ctx.lineTo(cx+8,cy-2);ctx.lineTo(cx,cy+12);
-    ctx.lineTo(cx-8,cy-2);ctx.closePath();ctx.fill();ctx.stroke();
-    ctx.fillStyle="rgba(255,255,255,.85)";
-    ctx.beginPath();ctx.moveTo(cx,cy-11);ctx.lineTo(cx+8,cy-2);ctx.lineTo(cx-8,cy-2);
-    ctx.closePath();ctx.fill();
-  }
-  // key
-  if(!G.hasKey){
-    const cx=(G.key.x+.5)*T,cy=(G.key.y+.5)*T+Math.sin(G.time*2.6)*3;
-    const gl=ctx.createRadialGradient(cx,cy,1,cx,cy,30);
-    gl.addColorStop(0,"rgba(255,190,70,.65)");gl.addColorStop(1,"rgba(255,190,70,0)");
-    ctx.fillStyle=gl;ctx.beginPath();ctx.arc(cx,cy,30,0,6.29);ctx.fill();
-    ctx.save();ctx.translate(cx,cy);ctx.rotate(-.6);
-    ctx.strokeStyle="#ffcf5c";ctx.lineWidth=4.5;ctx.lineCap="round";
-    ctx.beginPath();ctx.arc(-8,0,7,0,6.29);ctx.stroke();
-    ctx.beginPath();ctx.moveTo(-1,0);ctx.lineTo(15,0);ctx.stroke();
-    ctx.lineWidth=4;ctx.beginPath();ctx.moveTo(10,0);ctx.lineTo(10,7);
-    ctx.moveTo(15,0);ctx.lineTo(15,9);ctx.stroke();ctx.restore();
-    ctx.fillStyle="#ffcf5c";ctx.font="bold 10px sans-serif";ctx.textAlign="center";
-    ctx.fillText("KEY",cx,cy+26);
-  }
-  // exit portal
-  {
-    const cx=(G.exit.x+.5)*T,cy=(G.exit.y+.5)*T;
-    const pulse=1+Math.sin(G.time*3.2)*.07;
-    const gl=ctx.createRadialGradient(cx,cy,2,cx,cy,52*pulse);
-    gl.addColorStop(0,G.hasKey?"rgba(255,220,120,.95)":"rgba(255,190,70,.55)");
-    gl.addColorStop(.55,"rgba(255,150,50,.28)");gl.addColorStop(1,"rgba(255,150,50,0)");
-    ctx.fillStyle=gl;ctx.beginPath();ctx.arc(cx,cy,52*pulse,0,6.29);ctx.fill();
-    // stone arch
-    ctx.fillStyle="#39406b";ctx.strokeStyle="#59639a";ctx.lineWidth=2;
-    ctx.beginPath();ctx.moveTo(cx-17,cy+19);ctx.lineTo(cx-17,cy-6);
-    ctx.arc(cx,cy-6,17,Math.PI,0);ctx.lineTo(cx+17,cy+19);
-    ctx.lineTo(cx+10,cy+19);ctx.lineTo(cx+10,cy-4);
-    ctx.arc(cx,cy-4,10,0,Math.PI,true);ctx.lineTo(cx-10,cy+19);
-    ctx.closePath();ctx.fill();ctx.stroke();
-    // swirling portal
-    ctx.save();ctx.beginPath();
-    ctx.moveTo(cx-10,cy+19);ctx.lineTo(cx-10,cy-4);
-    ctx.arc(cx,cy-4,10,Math.PI,0);ctx.lineTo(cx+10,cy+19);ctx.closePath();ctx.clip();
-    const pg=ctx.createLinearGradient(cx,cy-16,cx,cy+19);
-    pg.addColorStop(0,G.hasKey?"#fff3c4":"#8a6a35");
-    pg.addColorStop(1,G.hasKey?"#ff9d45":"#4a3a20");
-    ctx.fillStyle=pg;ctx.fillRect(cx-11,cy-16,22,36);
-    ctx.strokeStyle="rgba(255,255,255,.75)";ctx.lineWidth=2;
-    for(let i=0;i<3;i++){ctx.beginPath();
-      ctx.arc(cx,cy+4,3+i*3.4,G.time*2.4+i*2.1,G.time*2.4+i*2.1+3.6);ctx.stroke();}
-    ctx.restore();
-    // star + label
-    ctx.fillStyle="#ffcf5c";ctx.font="bold 17px sans-serif";ctx.textAlign="center";
-    ctx.fillText("★",cx,cy-26+Math.sin(G.time*3)*2.5);
-    ctx.font="bold 10.5px sans-serif";
-    ctx.fillText(G.hasKey?"EXIT — GO!":"EXIT 🔒",cx,cy+33);
-  }
-  // walls (thick, beveled)
-  for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++){
-    const c=G.cells[y*G.cols+x],seen=G.explored[y*G.cols+x];
-    const px=x*T,py=y*T;
-    const segs=[];
-    if(c.walls[0])segs.push([px,py,px+T,py]);
-    if(c.walls[3])segs.push([px,py,px,py+T]);
-    if(y===G.rows-1&&c.walls[2])segs.push([px,py+T,px+T,py+T]);
-    if(x===G.cols-1&&c.walls[1])segs.push([px+T,py,px+T,py+T]);
-    for(const s of segs){
-      ctx.lineCap="round";
-      ctx.strokeStyle=seen?"#10121f":"#0b0d17";ctx.lineWidth=13;
-      ctx.beginPath();ctx.moveTo(s[0],s[1]+3);ctx.lineTo(s[2],s[3]+3);ctx.stroke();
-      ctx.strokeStyle=seen?"#5d67a3":"#333a63";ctx.lineWidth=10;
-      ctx.beginPath();ctx.moveTo(s[0],s[1]);ctx.lineTo(s[2],s[3]);ctx.stroke();
-      ctx.strokeStyle=seen?"#93a0d8":"#454e80";ctx.lineWidth=3.4;
-      ctx.beginPath();ctx.moveTo(s[0],s[1]-2.6);ctx.lineTo(s[2],s[3]-2.6);ctx.stroke();
-      // moss dots on some walls
-      if(seen&&hash2(x*3+y,y*5+x)>.72){
-        ctx.fillStyle="rgba(86,190,120,.55)";
-        ctx.beginPath();ctx.arc((s[0]+s[2])/2+6,(s[1]+s[3])/2-3,3,0,6.29);ctx.fill();}
+  return {cols, rows, cells, at};
+}
+function openNeighbours(m, x, y) {
+  const c = m.at(x, y), out = [];
+  DIRS.forEach((d, i) => { if (!c.walls[i]) out.push([x + d[0], y + d[1]]); });
+  return out;
+}
+function bfs(m, sx, sy) {
+  const dist = new Map([[sx + ',' + sy, 0]]), prev = new Map(), q = [[sx, sy]];
+  while (q.length) {
+    const [x, y] = q.shift(), d = dist.get(x + ',' + y);
+    for (const [nx, ny] of openNeighbours(m, x, y)) {
+      const k = nx + ',' + ny;
+      if (!dist.has(k)) { dist.set(k, d + 1); prev.set(k, x + ',' + y); q.push([nx, ny]); }
     }
   }
-  // click-path dots
-  if(G.path.length&&G.pathI<G.path.length){
-    ctx.fillStyle="rgba(255,207,92,.75)";
-    for(let i=G.pathI;i<Math.min(G.path.length,G.pathI+9);i++){
-      const p=G.path[i];
-      ctx.beginPath();ctx.arc((p.x+.5)*T,(p.y+.5)*T,3.4,0,6.29);ctx.fill();}
-  }
-  // wraiths
-  for(const w of G.wraiths){
-    const cx=w.px,cy=w.py+Math.sin(w.ph)*3;
-    const gl=ctx.createRadialGradient(cx,cy,1,cx,cy,30);
-    gl.addColorStop(0,"rgba(160,120,255,.5)");gl.addColorStop(1,"rgba(160,120,255,0)");
-    ctx.fillStyle=gl;ctx.beginPath();ctx.arc(cx,cy,30,0,6.29);ctx.fill();
-    ctx.fillStyle="rgba(196,170,255,.92)";
-    ctx.beginPath();ctx.arc(cx,cy-4,12,Math.PI,0);
-    ctx.lineTo(cx+12,cy+13);
-    for(let i=0;i<4;i++)ctx.lineTo(cx+9-i*6,cy+8+((i%2)?5:0));
-    ctx.lineTo(cx-12,cy+13);ctx.closePath();ctx.fill();
-    ctx.fillStyle="#241540";
-    const look=clamp((G.px-cx)/40,-2.4,2.4);
-    ctx.beginPath();ctx.arc(cx-4.4+look,cy-5,2.5,0,6.29);
-    ctx.arc(cx+4.4+look,cy-5,2.5,0,6.29);ctx.fill();
-    ctx.beginPath();ctx.ellipse(cx+look,cy+2.5,2.6,3.6,0,0,6.29);ctx.fill();
-  }
-  drawPlayer();
-  // particles
-  for(const p of G.particles){ctx.globalAlpha=clamp(p.life/p.max,0,1);
-    ctx.fillStyle=p.color;ctx.beginPath();ctx.arc(p.x,p.y,p.r,0,6.29);ctx.fill();}
-  ctx.globalAlpha=1;
-  ctx.restore();
-  // darkness + lantern light (screen space)
-  const sx=G.px-G.camX,sy=G.py-G.camY;
-  const sight=DIFFS[diff].sight*T*2.05;
-  const dark=ctx.createRadialGradient(sx,sy,sight*.32,sx,sy,sight);
-  dark.addColorStop(0,"rgba(4,5,12,0)");
-  dark.addColorStop(.62,"rgba(4,5,12,.16)");
-  dark.addColorStop(1,"rgba(3,4,10,.58)");
-  ctx.fillStyle=dark;ctx.fillRect(0,0,W,H);
-  const warm=ctx.createRadialGradient(sx,sy,4,sx,sy,sight*.72);
-  warm.addColorStop(0,"rgba(255,190,90,.20)");warm.addColorStop(1,"rgba(255,190,90,0)");
-  ctx.fillStyle=warm;ctx.fillRect(0,0,W,H);
-  // objective arrow toward key / exit when off-screen or far
-  drawArrow(G.hasKey?G.exit:G.key,G.hasKey?"★ EXIT":"🗝 KEY");
-  if(paused&&running){ctx.fillStyle="rgba(5,6,12,.55)";ctx.fillRect(0,0,W,H);
-    ctx.fillStyle="#f3ead8";ctx.font="bold 34px sans-serif";ctx.textAlign="center";
-    ctx.fillText("⏸ PAUSED",W/2,H/2);}
+  return {dist, prev};
 }
-function drawArrow(target,label){
-  const tx=(target.x+.5)*TILE-G.camX,ty=(target.y+.5)*TILE-G.camY;
-  const W=cv.width,H=cv.height,m=44;
-  if(tx>m&&tx<W-m&&ty>m&&ty<H-m)return; // visible already
-  const cx=clamp(tx,m,W-m),cy=clamp(ty,m,H-m);
-  const a=Math.atan2(ty-cy,tx-cx)||Math.atan2(ty-H/2,tx-W/2);
-  ctx.save();ctx.translate(cx,cy);
-  ctx.fillStyle="rgba(16,18,32,.88)";ctx.strokeStyle="rgba(255,207,92,.65)";ctx.lineWidth=1.4;
-  ctx.beginPath();ctx.arc(0,0,21,0,6.29);ctx.fill();ctx.stroke();
-  ctx.rotate(a);ctx.fillStyle="#ffcf5c";
-  ctx.beginPath();ctx.moveTo(13,0);ctx.lineTo(-6,-8);ctx.lineTo(-2,0);ctx.lineTo(-6,8);
-  ctx.closePath();ctx.fill();ctx.restore();
-  ctx.fillStyle="#ffcf5c";ctx.font="bold 10px sans-serif";ctx.textAlign="center";
-  ctx.fillText(label,cx,cy+34);
-}
-function drawPlayer(){
-  const cx=G.px,cy=G.py,bob=Math.sin(G.walk*2)*1.6;
-  const blink=G.invuln>0&&((G.time*14)|0)%2===0;
-  ctx.save();ctx.translate(cx,cy);if(blink)ctx.globalAlpha=.35;
-  // shadow
-  ctx.fillStyle="rgba(0,0,0,.4)";ctx.beginPath();
-  ctx.ellipse(0,15,13,4.6,0,0,6.29);ctx.fill();
-  // cloak
-  const sway=Math.sin(G.walk)*2.2;
-  ctx.fillStyle="#2e7d74";ctx.strokeStyle="#1d554e";ctx.lineWidth=2;
-  ctx.beginPath();ctx.moveTo(0,-13+bob);
-  ctx.quadraticCurveTo(13,-8+bob,11+sway,15);
-  ctx.quadraticCurveTo(0,19,-11+sway,15);
-  ctx.quadraticCurveTo(-13,-8+bob,0,-13+bob);ctx.fill();ctx.stroke();
-  ctx.fillStyle="#37998c";
-  ctx.beginPath();ctx.moveTo(0,-13+bob);
-  ctx.quadraticCurveTo(9,-9+bob,8,12);ctx.quadraticCurveTo(0,15,-8,12);
-  ctx.quadraticCurveTo(-9,-9+bob,0,-13+bob);ctx.fill();
-  // hood + face
-  ctx.fillStyle="#25665e";ctx.beginPath();ctx.arc(0,-11+bob,10,0,6.29);ctx.fill();
-  ctx.fillStyle="#f2c99a";ctx.beginPath();ctx.arc(G.face*1.6,-10+bob,6.6,0,6.29);ctx.fill();
-  ctx.fillStyle="#2a2118";
-  ctx.beginPath();ctx.arc(G.face*3.4-2.4,-11+bob,1.25,0,6.29);
-  ctx.arc(G.face*3.4+2.4,-11+bob,1.25,0,6.29);ctx.fill();
-  ctx.strokeStyle="#a8743f";ctx.lineWidth=1.4;ctx.beginPath();
-  ctx.arc(G.face*3.4,-7.6+bob,2.4,.15*Math.PI,.85*Math.PI);ctx.stroke();
-  // scarf
-  ctx.fillStyle="#ffcf5c";ctx.beginPath();
-  ctx.ellipse(0,-3.4+bob,7.6,3,0,0,6.29);ctx.fill();
-  // lantern arm
-  const lx=G.face*15,ly=3+bob+Math.sin(G.walk*2+1)*1.8;
-  ctx.strokeStyle="#25665e";ctx.lineWidth=4.6;ctx.lineCap="round";
-  ctx.beginPath();ctx.moveTo(G.face*7,1+bob);ctx.lineTo(lx,ly-6);ctx.stroke();
-  const gl=ctx.createRadialGradient(lx,ly,1,lx,ly,26);
-  gl.addColorStop(0,"rgba(255,205,100,.9)");gl.addColorStop(1,"rgba(255,180,70,0)");
-  ctx.fillStyle=gl;ctx.beginPath();ctx.arc(lx,ly,26,0,6.29);ctx.fill();
-  ctx.fillStyle="#3a2c14";ctx.fillRect(lx-5,ly-8,10,3);
-  ctx.fillStyle="#ffd76a";ctx.strokeStyle="#8a5f1d";ctx.lineWidth=1.6;
-  ctx.beginPath();ctx.roundRect(lx-5.5,ly-5,11,13,3);ctx.fill();ctx.stroke();
-  ctx.fillStyle="#fff6d8";ctx.beginPath();ctx.arc(lx,ly+1.5,3,0,6.29);ctx.fill();
-  ctx.restore();
-}
-// ---------- minimap (fog-of-war: fills as you explore) ----------
-function drawMinimap(){
-  const W=mm.width,H=mm.height;
-  mmx.fillStyle="#080912";mmx.fillRect(0,0,W,H);
-  if(!G)return;
-  const s=Math.min(W/G.cols,H/G.rows);
-  const ox=(W-s*G.cols)/2,oy=(H-s*G.rows)/2;
-  for(let y=0;y<G.rows;y++)for(let x=0;x<G.cols;x++){
-    if(!G.explored[y*G.cols+x])continue;
-    const c=G.cells[y*G.cols+x],px=ox+x*s,py=oy+y*s;
-    mmx.fillStyle=((x+y)%2)?"#2c3157":"#272c4e";
-    mmx.fillRect(px,py,s,s);
-    mmx.strokeStyle="#7c86bd";mmx.lineWidth=Math.max(1,s*.16);mmx.lineCap="round";
-    mmx.beginPath();
-    if(c.walls[0]){mmx.moveTo(px,py);mmx.lineTo(px+s,py);}
-    if(c.walls[3]){mmx.moveTo(px,py);mmx.lineTo(px,py+s);}
-    if(y===G.rows-1&&c.walls[2]){mmx.moveTo(px,py+s);mmx.lineTo(px+s,py+s);}
-    if(x===G.cols-1&&c.walls[1]){mmx.moveTo(px+s,py);mmx.lineTo(px+s,py+s);}
-    mmx.stroke();
-  }
-  const dot=(cx,cy,color,r)=>{mmx.fillStyle=color;mmx.beginPath();
-    mmx.arc(ox+(cx+.5)*s,oy+(cy+.5)*s,r,0,6.29);mmx.fill();};
-  for(const g of G.gems)if(!g.got&&G.explored[g.y*G.cols+g.x])dot(g.x,g.y,"#39d0c4",2.2);
-  if(!G.hasKey)dot(G.key.x,G.key.y,"#ffb84d",3.4);
-  // exit always marked with a star (worth finding), even through fog
-  const ex=ox+(G.exit.x+.5)*s,ey=oy+(G.exit.y+.5)*s;
-  mmx.fillStyle="rgba(255,207,92,.25)";mmx.beginPath();
-  mmx.arc(ex,ey,8+Math.sin(G.time*4)*1.6,0,6.29);mmx.fill();
-  mmx.fillStyle="#ffcf5c";mmx.font="bold 13px sans-serif";mmx.textAlign="center";
-  mmx.fillText("★",ex,ey+4.5);
-  for(const w of G.wraiths){
-    const wx=Math.floor(w.px/TILE),wy=Math.floor(w.py/TILE);
-    if(G.explored[wy*G.cols+wx])dot(wx,wy,"#b18cff",3);}
-  // player with white ring
-  const px=ox+G.px/TILE*s,py=oy+G.py/TILE*s;
-  mmx.fillStyle="#ffd76a";mmx.strokeStyle="#fff";mmx.lineWidth=1.8;
-  mmx.beginPath();mmx.arc(px,py,4.2,0,6.29);mmx.fill();mmx.stroke();
+function pathTo(m, sx, sy, tx, ty) {
+  const {dist, prev} = bfs(m, sx, sy);
+  if (!dist.has(tx + ',' + ty)) return [];
+  const path = []; let k = tx + ',' + ty;
+  while (k !== sx + ',' + sy) { const [x, y] = k.split(',').map(Number); path.unshift([x, y]); k = prev.get(k); }
+  return path;
 }
 
-// ---------- HUD / flow ----------
-function updateHUD(){
-  if(!G)return;
-  $("hLevel").textContent=G.level;
-  $("hTime").textContent=fmtTime(G.time);
-  $("hSteps").textContent=G.steps;
-  $("hGems").textContent="◆ "+G.gemsGot+"/"+G.gems.length;
-  $("hKey").textContent=G.hasKey?"🗝 ✓":"🗝 —";
-  $("hKey").style.color=G.hasKey?"#ffcf5c":"";
-  $("hScore").textContent=G.over?totalScore:totalScore+G.score;
-  $("hHearts").textContent="♥".repeat(Math.max(0,G.hearts))+"♡".repeat(Math.max(0,3-G.hearts));
-  $("hExplore").textContent=exploredPct()+"%";
-}
-function startGame(){
-  audio();sfx.click();totalScore=0;
-  $("menu").classList.add("hidden");
-  $("win").classList.add("hidden");$("dead").classList.add("hidden");
-  newLevel(1);buildSegs();running=true;paused=false;
-  toast("🏮 Find the 🗝 key, then escape through the ★ portal!");
-}
-function restart(){
-  $("win").classList.add("hidden");$("dead").classList.add("hidden");
-  newLevel(G?G.level:1);buildSegs();running=true;paused=false;
-}
-function togglePause(){if(!running)return;paused=!paused;
-  $("pauseBtn").textContent=paused?"▶ Resume":"⏸ Pause";}
-function toggleMute(){muted=!muted;$("muteBtn").textContent=muted?"🔇":"🔊";}
-$("startBtn").onclick=startGame;
-$("nextBtn").onclick=()=>{const lv=G.level+1;$("win").classList.add("hidden");
-  newLevel(lv);buildSegs();running=true;paused=false;
-  toast("🏮 Level "+lv+" — bigger, darker, more wraiths!");};
-$("againBtn").onclick=restart;
-$("retryBtn").onclick=restart;
-$("restartBtn").onclick=()=>{if(G)restart();};
-$("pauseBtn").onclick=togglePause;
-$("muteBtn").onclick=toggleMute;
-$("diffRow").addEventListener("click",e=>{
-  const b=e.target.closest("button");if(!b)return;
-  diff=+b.dataset.d;
-  document.querySelectorAll("#diffRow button").forEach(x=>x.classList.toggle("sel",x===b));
-  sfx.click();newLevel(1);buildSegs(); // preview behind menu
-});
-
-// ---------- main loop ----------
-function frame(t){
-  requestAnimationFrame(frame);
-  const dt=Math.min(.05,(t-lastT)/1000||0);lastT=t;
-  if(running&&!paused)update(dt);
-  else if(G){G.time+=0; // keep portal/gem animation alive via wall clock below
-  }
-  draw();drawMinimap();
-}
-// idle animation clock for menu backdrop
-setInterval(()=>{if(!running&&G&&!G.over){G.time+=.05;
-  for(const p of G.particles){p.x+=p.vx*.05;p.y+=p.vy*.05;p.vy+=8;p.life-=.05;}
-  G.particles=G.particles.filter(p=>p.life>0);}},50);
-
-// ---------- boot / screenshot staging ----------
-newLevel(1);buildSegs();
-if(SHOT){
-  // deterministic staging for screenshots: explore a chunk, pose the player
-  const stage=(frac)=>{
-    const {prev,dist}=bfs(G.cells,G.cols,G.rows,G.start.x,G.start.y);
-    const target=Math.floor(G.par*frac);
-    let cell=G.start;
-    G.cells.forEach((c,i)=>{if(dist[i]===target)cell=c;});
-    const path=pathTo(prev,G.cols,cell.y*G.cols+cell.x);
-    G.steps=Math.max(0,path.length-1);
-    for(const p of path){G.px=(p.x+.5)*TILE;G.py=(p.y+.5)*TILE;reveal();}
-    G.cellX=cell.x;G.cellY=cell.y;G.time=42.6;G.score=350;G.gemsGot=3;
-    G.gems.slice(0,3).forEach(g=>g.got=true);
-    G.camX=clamp(G.px-cv.width/2,0,Math.max(0,G.cols*TILE-cv.width));
-    G.camY=clamp(G.py-cv.height/2,0,Math.max(0,G.rows*TILE-cv.height));
-    if(G.cols*TILE<cv.width)G.camX=(G.cols*TILE-cv.width)/2;
-    if(G.rows*TILE<cv.height)G.camY=(G.rows*TILE-cv.height)/2;
-    updateHUD();
+// ---------- level setup ----------
+function startLevel() {
+  const d = DIFFS[diff];
+  const cols = d.cols + Math.min(6, (level - 1) * 2), rows = d.rows + Math.min(4, level - 1);
+  maze = genMaze(cols, rows);
+  player = {x: 0, y: rows - 1, px: 0, py: rows - 1, face: 1};
+  const {dist} = bfs(maze, player.x, player.y);
+  let far = [cols - 1, 0], farD = -1;
+  dist.forEach((v, k) => { if (v > farD) { farD = v; far = k.split(',').map(Number); } });
+  exitPos = {x: far[0], y: far[1]};
+  const sorted = [...dist.entries()].sort((a, b) => b[1] - a[1]);
+  const keyCell = sorted[Math.min(sorted.length - 1, 4 + ((Math.random() * 8) | 0))][0].split(',').map(Number);
+  keyPos = {x: keyCell[0], y: keyCell[1]}; hasKey = false;
+  shortest = dist.get(keyPos.x + ',' + keyPos.y) +
+    bfs(maze, keyPos.x, keyPos.y).dist.get(exitPos.x + ',' + exitPos.y);
+  const taken = new Set([player.x + ',' + player.y, exitPos.x + ',' + exitPos.y, keyPos.x + ',' + keyPos.y]);
+  const freeCell = minD => {
+    for (let t = 0; t < 200; t++) {
+      const x = (Math.random() * cols) | 0, y = (Math.random() * rows) | 0, k = x + ',' + y;
+      if (!taken.has(k) && (dist.get(k) || 0) >= minD) { taken.add(k); return {x, y}; }
+    }
+    return {x: cols - 1, y: rows - 1};
   };
-  if(SHOT==="menu"){stage(.45);}
-  else if(SHOT==="play"){$("menu").classList.add("hidden");running=true;stage(.5);}
-  else if(SHOT==="exit"){$("menu").classList.add("hidden");running=true;
-    G.hasKey=true;stage(.82);
-    // pose next to the portal and reveal around it
-    const ex=G.exit;G.px=(ex.x+.5)*TILE-58;G.py=(ex.y+.5)*TILE+6;
-    G.cellX=ex.x;G.cellY=ex.y;reveal();
-    G.camX=clamp(G.px-cv.width/2,0,Math.max(0,G.cols*TILE-cv.width));
-    G.camY=clamp(G.py-cv.height/2,0,Math.max(0,G.rows*TILE-cv.height));
-    if(G.cols*TILE<cv.width)G.camX=(G.cols*TILE-cv.width)/2;
-    if(G.rows*TILE<cv.height)G.camY=(G.rows*TILE-cv.height)/2;
-    updateHUD();}
-  else if(SHOT==="win"){$("menu").classList.add("hidden");stage(.9);
-    G.hasKey=true;G.steps=Math.round(G.par*1.4);G.time=58.3;winLevel();}
+  gems = Array.from({length: d.gems}, () => ({...freeCell(3), got: false}));
+  traps = Array.from({length: d.traps}, () => ({...freeCell(4), phase: Math.random() * 3}));
+  wraiths = Array.from({length: d.wraiths + Math.min(2, level - 1)}, () => {
+    const c = freeCell(8); return {x: c.x, y: c.y, px: c.x, py: c.y, moveT: Math.random()};
+  });
+  explored = new Set(); steps = 0; elapsed = 0; invuln = 0; pathQueue = [];
+  reveal(); screen = 'play';
+  say('Find the golden key 🗝, then reach the EXIT ★');
+}
+function reveal() {
+  for (let y = 0; y < maze.rows; y++) for (let x = 0; x < maze.cols; x++)
+    if (Math.hypot(x - player.x, y - player.y) <= 3.2) explored.add(x + ',' + y);
+}
+function say(t) { msg = t; msgT = 4; }
+function tile() { return Math.min(PLAY_W / maze.cols, H / maze.rows); }
+function origin() {
+  const t = tile();
+  return [(PLAY_W - t * maze.cols) / 2, (H - t * maze.rows) / 2, t];
+}
+
+// ---------- update ----------
+function tryStep(dx, dy) {
+  const i = DIRS.findIndex(d => d[0] === dx && d[1] === dy);
+  if (maze.at(player.x, player.y).walls[i]) return false;
+  player.x += dx; player.y += dy; if (dx) player.face = dx;
+  steps++; reveal(); onEnterCell(); return true;
+}
+function onEnterCell() {
+  for (const g of gems) if (!g.got && g.x === player.x && g.y === player.y) {
+    g.got = true; score += 50; sfx.gem(); say('Gem +50 💎');
+  }
+  if (!hasKey && keyPos.x === player.x && keyPos.y === player.y) {
+    hasKey = true; score += 200; sfx.key(); say('Golden key! Now reach the EXIT ★');
+  }
+  if (exitPos.x === player.x && exitPos.y === player.y) {
+    if (hasKey) { screen = 'win'; score += Math.max(100, 600 - steps * 2); sfx.win(); }
+    else { sfx.locked(); say('Locked! You need the golden key 🗝'); }
+  }
+}
+function hurt(why) {
+  if (invuln > 0 || screen !== 'play') return;
+  hearts--; invuln = 1.6; sfx.hurt(); say(why + '  Hearts left: ' + hearts);
+  if (hearts <= 0) screen = 'over';
+}
+let moveCooldown = 0;
+function update(dt) {
+  animT += dt;
+  if (msgT > 0) msgT -= dt;
+  if (screen !== 'play') return;
+  elapsed += dt; if (invuln > 0) invuln -= dt;
+  moveCooldown -= dt;
+  const sprint = keysDown['shift'] ? 0.55 : 1;
+  if (moveCooldown <= 0) {
+    let moved = false;
+    const k = keysDown;
+    if (k['arrowleft'] || k['a']) moved = tryStep(-1, 0);
+    else if (k['arrowright'] || k['d']) moved = tryStep(1, 0);
+    else if (k['arrowup'] || k['w']) moved = tryStep(0, -1);
+    else if (k['arrowdown'] || k['s']) moved = tryStep(0, 1);
+    else if (pathQueue.length) {
+      const [nx, ny] = pathQueue[0];
+      if (tryStep(nx - player.x, ny - player.y)) { pathQueue.shift(); moved = true; }
+      else pathQueue = [];
+    }
+    if (moved) moveCooldown = 0.16 * sprint;
+  }
+  // smooth pixel position toward grid position
+  const sp = 9 * dt;
+  player.px += Math.max(-sp, Math.min(sp, player.x - player.px));
+  player.py += Math.max(-sp, Math.min(sp, player.y - player.py));
+  // traps: spikes rise on a 3s cycle, dangerous in the last second
+  for (const tr of traps) {
+    const phase = (elapsed + tr.phase) % 3;
+    if (phase > 2 && tr.x === player.x && tr.y === player.y) hurt('Spikes! 🩸');
+  }
+  // wraiths wander, hunt when close
+  for (const w of wraiths) {
+    w.px += Math.max(-sp, Math.min(sp, w.x - w.px));
+    w.py += Math.max(-sp, Math.min(sp, w.y - w.py));
+    w.moveT -= dt;
+    if (w.moveT <= 0) {
+      w.moveT = 0.55;
+      const dHere = Math.hypot(w.x - player.x, w.y - player.y);
+      if (dHere <= 5) {
+        const p = pathTo(maze, w.x, w.y, player.x, player.y);
+        if (p.length) { w.x = p[0][0]; w.y = p[0][1]; }
+      } else {
+        const opts = openNeighbours(maze, w.x, w.y);
+        const n = opts[(Math.random() * opts.length) | 0]; w.x = n[0]; w.y = n[1];
+      }
+    }
+    if (w.x === player.x && w.y === player.y) hurt('A wraith caught you! 👻');
+  }
+}
+
+// ---------- drawing ----------
+function fmtTime(s) {
+  const m = (s / 60) | 0, ss = (s % 60).toFixed(1);
+  return m + ':' + (ss < 10 ? '0' : '') + ss;
+}
+function drawMaze() {
+  const [ox, oy, t] = origin();
+  ctx.fillStyle = '#0d1122'; ctx.fillRect(0, 0, PLAY_W, H);
+  for (let y = 0; y < maze.rows; y++) for (let x = 0; x < maze.cols; x++) {
+    const d = Math.hypot(x - player.px, y - player.py);
+    const light = Math.max(0, 1 - d / 5.2);
+    const px = ox + x * t, py = oy + y * t;
+    ctx.fillStyle = `rgb(${26 + light * 62},${30 + light * 52},${52 + light * 46})`;
+    ctx.fillRect(px, py, t, t);
+    if ((x + y) % 2 === 0) { ctx.fillStyle = 'rgba(255,255,255,0.03)'; ctx.fillRect(px, py, t, t); }
+  }
+  // gems, traps, key, exit
+  const centre = (x, y) => [ox + (x + .5) * t, oy + (y + .5) * t];
+  for (const g of gems) if (!g.got) {
+    const [cx, cy] = centre(g.x, g.y), r = t * .2 + Math.sin(animT * 4 + g.x) * 1.5;
+    ctx.fillStyle = '#5ee7e0'; ctx.beginPath();
+    ctx.moveTo(cx, cy - r); ctx.lineTo(cx + r * .7, cy); ctx.lineTo(cx, cy + r); ctx.lineTo(cx - r * .7, cy);
+    ctx.closePath(); ctx.fill();
+  }
+  for (const tr of traps) {
+    const phase = (elapsed + tr.phase) % 3, up = phase > 2 ? 1 : phase > 1.7 ? (phase - 1.7) / .3 * .5 : 0;
+    const [cx, cy] = centre(tr.x, tr.y);
+    ctx.fillStyle = '#8b93b8';
+    for (let i = -1; i <= 1; i++) {
+      ctx.beginPath();
+      ctx.moveTo(cx + i * t * .28 - t * .1, cy + t * .3);
+      ctx.lineTo(cx + i * t * .28, cy + t * .3 - up * t * .55);
+      ctx.lineTo(cx + i * t * .28 + t * .1, cy + t * .3); ctx.closePath(); ctx.fill();
+    }
+  }
+  if (!hasKey) {
+    const [cx, cy] = centre(keyPos.x, keyPos.y);
+    ctx.font = `${t * .8}px serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText('🗝', cx, cy + Math.sin(animT * 3) * 2);
+  }
+  { // exit portal, always marked
+    const [cx, cy] = centre(exitPos.x, exitPos.y);
+    const grad = ctx.createRadialGradient(cx, cy, 2, cx, cy, t * .75);
+    grad.addColorStop(0, hasKey ? '#fff3c4' : '#c9a24d');
+    grad.addColorStop(1, 'rgba(201,162,77,0)');
+    ctx.fillStyle = grad; ctx.beginPath(); ctx.arc(cx, cy, t * .75, 0, 7); ctx.fill();
+    ctx.strokeStyle = '#f5c86b'; ctx.lineWidth = 2.5;
+    ctx.beginPath(); ctx.arc(cx, cy, t * .34 + Math.sin(animT * 2.4) * 2, 0, 7); ctx.stroke();
+    ctx.fillStyle = '#ffe9a8'; ctx.font = `bold ${t * .55}px Georgia`;
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('★', cx, cy);
+    ctx.font = `bold ${Math.max(10, t * .34)}px Georgia`; ctx.fillStyle = '#f5c86b';
+    ctx.fillText('EXIT', cx, cy - t * .62);
+  }
+  // walls
+  ctx.strokeStyle = '#7d86b8'; ctx.lineCap = 'round';
+  for (let y = 0; y < maze.rows; y++) for (let x = 0; x < maze.cols; x++) {
+    const c = maze.at(x, y), px = ox + x * t, py = oy + y * t;
+    const d = Math.hypot(x - player.px, y - player.py);
+    ctx.globalAlpha = Math.max(.22, 1 - d / 6);
+    ctx.lineWidth = Math.max(2.5, t * .14);
+    ctx.beginPath();
+    if (c.walls[0]) { ctx.moveTo(px, py); ctx.lineTo(px + t, py); }
+    if (c.walls[3]) { ctx.moveTo(px, py); ctx.lineTo(px, py + t); }
+    if (y === maze.rows - 1 && c.walls[2]) { ctx.moveTo(px, py + t); ctx.lineTo(px + t, py + t); }
+    if (x === maze.cols - 1 && c.walls[1]) { ctx.moveTo(px + t, py); ctx.lineTo(px + t, py + t); }
+    ctx.stroke();
+  }
+  ctx.globalAlpha = 1;
+  // wraiths
+  for (const w of wraiths) {
+    const [cx, cy] = centre(w.px, w.py);
+    ctx.font = `${t * .85}px serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.globalAlpha = .92; ctx.fillText('👻', cx, cy + Math.sin(animT * 5 + w.x) * 2); ctx.globalAlpha = 1;
+  }
+  // player with lantern glow
+  const [pcx, pcy] = centre(player.px, player.py);
+  const glow = ctx.createRadialGradient(pcx, pcy, 4, pcx, pcy, t * 3.4);
+  glow.addColorStop(0, 'rgba(255,196,86,0.34)'); glow.addColorStop(1, 'rgba(255,196,86,0)');
+  ctx.fillStyle = glow; ctx.beginPath(); ctx.arc(pcx, pcy, t * 3.4, 0, 7); ctx.fill();
+  if (!(invuln > 0 && (animT * 10 | 0) % 2 === 0)) {
+    ctx.font = `${t * .9}px serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText('🧙', pcx, pcy);
+    ctx.font = `${t * .55}px serif`;
+    ctx.fillText('🏮', pcx + player.face * t * .42, pcy + t * .18);
+  }
+  // objective arrow toward key (or exit once key held)
+  const target = hasKey ? exitPos : keyPos;
+  const ang = Math.atan2(target.y - player.py, target.x - player.px);
+  ctx.save(); ctx.translate(pcx + Math.cos(ang) * t * 1.15, pcy + Math.sin(ang) * t * 1.15);
+  ctx.rotate(ang); ctx.fillStyle = hasKey ? '#f5c86b' : '#ffe9a8';
+  ctx.beginPath(); ctx.moveTo(9, 0); ctx.lineTo(-6, -5); ctx.lineTo(-6, 5); ctx.closePath(); ctx.fill();
+  ctx.restore();
+}
+function drawSidebar() {
+  const x0 = PLAY_W;
+  ctx.fillStyle = '#141a33'; ctx.fillRect(x0, 0, SIDE, H);
+  ctx.strokeStyle = '#3a4066'; ctx.beginPath(); ctx.moveTo(x0, 0); ctx.lineTo(x0, H); ctx.stroke();
+  ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
+  ctx.fillStyle = '#f5c86b'; ctx.font = 'bold 20px Georgia';
+  ctx.fillText('Level ' + level + ' · ' + DIFFS[diff].name, x0 + 18, 36);
+  ctx.font = '17px Georgia'; ctx.fillStyle = '#e8e4d8';
+  const pct = Math.round(explored.size / (maze.cols * maze.rows) * 100);
+  const lines = [
+    '⏱ Time    ' + fmtTime(elapsed),
+    '👣 Steps   ' + steps,
+    '❤ Hearts  ' + '♥'.repeat(Math.max(0, hearts)) + '♡'.repeat(Math.max(0, 3 - hearts)),
+    '💎 Gems    ' + gems.filter(g => g.got).length + ' / ' + gems.length,
+    '🗝 Key     ' + (hasKey ? 'YES — go to EXIT ★' : 'not yet'),
+    '★ Score   ' + score,
+    '🗺 Explored ' + pct + '%',
+  ];
+  lines.forEach((s, i) => ctx.fillText(s, x0 + 18, 72 + i * 27));
+  // fog-of-war minimap: fills in as you explore
+  const mx = x0 + 18, my = 280, mw = SIDE - 36;
+  const mt = Math.min(mw / maze.cols, 300 / maze.rows);
+  ctx.fillStyle = '#0d1122'; ctx.fillRect(mx - 4, my - 24, mt * maze.cols + 8, mt * maze.rows + 32);
+  ctx.fillStyle = '#9aa3c7'; ctx.font = '13px Georgia';
+  ctx.fillText('MAP — fills in as you go', mx, my - 8);
+  for (let y = 0; y < maze.rows; y++) for (let x = 0; x < maze.cols; x++) {
+    if (!explored.has(x + ',' + y)) continue;
+    ctx.fillStyle = '#2c3560'; ctx.fillRect(mx + x * mt, my + y * mt, mt, mt);
+    const c = maze.at(x, y); ctx.strokeStyle = '#8b93b8'; ctx.lineWidth = 1.4;
+    ctx.beginPath();
+    if (c.walls[0]) { ctx.moveTo(mx + x * mt, my + y * mt); ctx.lineTo(mx + (x + 1) * mt, my + y * mt); }
+    if (c.walls[3]) { ctx.moveTo(mx + x * mt, my + y * mt); ctx.lineTo(mx + x * mt, my + (y + 1) * mt); }
+    if (c.walls[2]) { ctx.moveTo(mx + x * mt, my + (y + 1) * mt); ctx.lineTo(mx + (x + 1) * mt, my + (y + 1) * mt); }
+    if (c.walls[1]) { ctx.moveTo(mx + (x + 1) * mt, my + y * mt); ctx.lineTo(mx + (x + 1) * mt, my + (y + 1) * mt); }
+    ctx.stroke();
+  }
+  ctx.fillStyle = '#f5c86b'; ctx.font = `bold ${Math.max(11, mt)}px Georgia`;
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.fillText('★', mx + (exitPos.x + .5) * mt, my + (exitPos.y + .5) * mt);
+  if (!hasKey && explored.has(keyPos.x + ',' + keyPos.y))
+    ctx.fillText('🗝', mx + (keyPos.x + .5) * mt, my + (keyPos.y + .5) * mt);
+  ctx.fillStyle = '#fff';
+  ctx.beginPath(); ctx.arc(mx + (player.px + .5) * mt, my + (player.py + .5) * mt, Math.max(2.5, mt * .3), 0, 7); ctx.fill();
+  ctx.textAlign = 'left';
+  if (msgT > 0) {
+    ctx.fillStyle = '#ffe9a8'; ctx.font = '15px Georgia';
+    wrapText(msg, x0 + 18, H - 52, SIDE - 36, 19);
+  }
+}
+function wrapText(text, x, y, maxW, lh) {
+  const words = text.split(' '); let line = '', yy = y;
+  for (const w of words) {
+    if (ctx.measureText(line + w).width > maxW && line) { ctx.fillText(line, x, yy); yy += lh; line = ''; }
+    line += w + ' ';
+  }
+  ctx.fillText(line, x, yy);
+}
+function drawMenu() {
+  ctx.fillStyle = '#0d1122'; ctx.fillRect(0, 0, W, H);
+  ctx.textAlign = 'center';
+  ctx.font = '64px serif'; ctx.fillText('🏮', W / 2, 120);
+  ctx.fillStyle = '#f5c86b'; ctx.font = 'bold 52px Georgia';
+  ctx.fillText('LANTERN LABYRINTH', W / 2, 195);
+  ctx.fillStyle = '#c9cfe8'; ctx.font = '19px Georgia';
+  ctx.fillText('Your lantern is the only light. Find the golden key 🗝,', W / 2, 240);
+  ctx.fillText('unlock the exit portal ★, and escape the dark maze.', W / 2, 268);
+  ctx.fillText('The map fills in as you explore — every run is timed and step-counted.', W / 2, 296);
+  DIFFS.forEach((d, i) => {
+    const bx = W / 2 - 330 + i * 230, by = 350;
+    ctx.fillStyle = i === diff ? '#3d2f14' : '#1a2040';
+    ctx.strokeStyle = i === diff ? '#f5c86b' : '#3a4066'; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.roundRect(bx, by, 200, 92, 10); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#f5c86b'; ctx.font = 'bold 24px Georgia';
+    ctx.fillText(d.name, bx + 100, by + 38);
+    ctx.fillStyle = '#9aa3c7'; ctx.font = '15px Georgia';
+    ctx.fillText(d.cols + '×' + d.rows + ' maze · ' + d.wraiths + ' wraith' + (d.wraiths > 1 ? 's' : ''), bx + 100, by + 66);
+  });
+  ctx.fillStyle = '#f5c86b'; ctx.beginPath();
+  ctx.roundRect(W / 2 - 170, 490, 340, 58, 10); ctx.fill();
+  ctx.fillStyle = '#241a05'; ctx.font = 'bold 24px Georgia';
+  ctx.fillText('▶  Enter the Labyrinth', W / 2, 528);
+  ctx.fillStyle = '#9aa3c7'; ctx.font = '15px Georgia';
+  ctx.fillText('WASD / arrows or click to walk · Shift sprint · avoid wraiths 👻 and spikes', W / 2, 592);
+}
+function stars() {
+  if (steps <= shortest * 1.25) return 3;
+  if (steps <= shortest * 1.8) return 2;
+  return 1;
+}
+function drawEnd() {
+  drawMaze(); drawSidebar();
+  ctx.fillStyle = 'rgba(8,10,22,0.78)'; ctx.fillRect(0, 0, PLAY_W, H);
+  ctx.textAlign = 'center';
+  if (screen === 'win') {
+    ctx.font = '58px serif'; ctx.fillText('🎉', PLAY_W / 2, 180);
+    ctx.fillStyle = '#f5c86b'; ctx.font = 'bold 44px Georgia';
+    ctx.fillText('YOU ESCAPED!', PLAY_W / 2, 250);
+    ctx.font = '40px Georgia'; ctx.fillText('★'.repeat(stars()) + '☆'.repeat(3 - stars()), PLAY_W / 2, 310);
+    ctx.fillStyle = '#e8e4d8'; ctx.font = '20px Georgia';
+    ctx.fillText('Time ' + fmtTime(elapsed) + ' · Steps ' + steps + ' (shortest ' + shortest + ')', PLAY_W / 2, 360);
+    ctx.fillText('Gems ' + gems.filter(g => g.got).length + '/' + gems.length + ' · Score ' + score, PLAY_W / 2, 392);
+    button(PLAY_W / 2 - 150, 440, 300, 54, 'Next level ▶');
+  } else {
+    ctx.font = '58px serif'; ctx.fillText('👻', PLAY_W / 2, 190);
+    ctx.fillStyle = '#e06c6c'; ctx.font = 'bold 44px Georgia';
+    ctx.fillText('THE DARK CLAIMS YOU', PLAY_W / 2, 260);
+    ctx.fillStyle = '#e8e4d8'; ctx.font = '20px Georgia';
+    ctx.fillText('Reached level ' + level + ' · Score ' + score, PLAY_W / 2, 320);
+    button(PLAY_W / 2 - 150, 380, 300, 54, 'Try again ▶');
+  }
+}
+function button(x, y, w, h, label) {
+  ctx.fillStyle = '#f5c86b'; ctx.beginPath(); ctx.roundRect(x, y, w, h, 10); ctx.fill();
+  ctx.fillStyle = '#241a05'; ctx.font = 'bold 22px Georgia'; ctx.textAlign = 'center';
+  ctx.fillText(label, x + w / 2, y + h / 2 + 8);
+}
+let paused = false;
+function draw() {
+  if (screen === 'menu') { drawMenu(); return; }
+  if (screen === 'win' || screen === 'over') { drawEnd(); return; }
+  drawMaze(); drawSidebar();
+  if (paused) {
+    ctx.fillStyle = 'rgba(8,10,22,0.7)'; ctx.fillRect(0, 0, PLAY_W, H);
+    ctx.fillStyle = '#f5c86b'; ctx.font = 'bold 44px Georgia'; ctx.textAlign = 'center';
+    ctx.fillText('⏸ PAUSED', PLAY_W / 2, H / 2);
+    ctx.font = '18px Georgia'; ctx.fillStyle = '#c9cfe8';
+    ctx.fillText('Press P to resume', PLAY_W / 2, H / 2 + 40);
+  }
+}
+function frame(ts) {
+  const dt = Math.min(.05, (ts - lastTs) / 1000 || 0); lastTs = ts;
+  if (!paused) update(dt);
+  draw();
+  requestAnimationFrame(frame);
 }
 requestAnimationFrame(frame);
 
+// ---------- input ----------
+window.addEventListener('keydown', e => {
+  const k = e.key.toLowerCase();
+  keysDown[k] = true;
+  if (['arrowup', 'arrowdown', 'arrowleft', 'arrowright', ' '].includes(k)) e.preventDefault();
+  if (k === 'm') muted = !muted;
+  if ((k === 'p' || k === 'escape') && screen === 'play') paused = !paused;
+  if (k === 'r' && (screen === 'play' || screen === 'over')) { hearts = 3; startLevel(); }
+  if (k === 'enter' || k === ' ') {
+    if (screen === 'menu') { level = 1; score = 0; hearts = 3; startLevel(); }
+    else if (screen === 'win') { level++; hearts = Math.min(3, hearts + 1); startLevel(); }
+    else if (screen === 'over') { level = 1; score = 0; hearts = 3; startLevel(); }
+  }
+  if (['w', 'a', 's', 'd', 'arrowup', 'arrowdown', 'arrowleft', 'arrowright'].includes(k)) pathQueue = [];
+});
+window.addEventListener('keyup', e => { keysDown[e.key.toLowerCase()] = false; });
+cv.addEventListener('click', e => {
+  const r = cv.getBoundingClientRect();
+  const mx = (e.clientX - r.left) * W / r.width, my = (e.clientY - r.top) * H / r.height;
+  if (screen === 'menu') {
+    DIFFS.forEach((d, i) => {
+      const bx = W / 2 - 330 + i * 230;
+      if (mx >= bx && mx <= bx + 200 && my >= 350 && my <= 442) { diff = i; beep(880, .08, 'sine', .05); }
+    });
+    if (mx >= W / 2 - 170 && mx <= W / 2 + 170 && my >= 490 && my <= 548) {
+      level = 1; score = 0; hearts = 3; startLevel();
+    }
+    return;
+  }
+  if (screen === 'win' && mx >= PLAY_W / 2 - 150 && mx <= PLAY_W / 2 + 150 && my >= 440 && my <= 494) {
+    level++; hearts = Math.min(3, hearts + 1); startLevel(); return;
+  }
+  if (screen === 'over' && mx >= PLAY_W / 2 - 150 && mx <= PLAY_W / 2 + 150 && my >= 380 && my <= 434) {
+    level = 1; score = 0; hearts = 3; startLevel(); return;
+  }
+  if (screen !== 'play' || paused) return;
+  const [ox, oy, t] = origin();
+  const cx = Math.floor((mx - ox) / t), cy = Math.floor((my - oy) / t);
+  if (cx >= 0 && cy >= 0 && cx < maze.cols && cy < maze.rows)
+    pathQueue = pathTo(maze, player.x, player.y, cx, cy);
+});
 </script>
 </body>
 </html>
