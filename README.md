@@ -1,6 +1,8 @@
 # Lantern Labyrinth 🏮
 
 [![make.fun](https://make.fun/badge/best-maze-game-20261212-1200.svg)](https://make.fun/bounty/best-maze-game-20261212-1200)
+[![rank](https://make.fun/badge/best-maze-game-20261212-1200/longlong520dandan-eng/lantern-labyrinth/rank.svg)](https://make.fun/bounty/best-maze-game-20261212-1200)
+[![reward](https://make.fun/badge/best-maze-game-20261212-1200/longlong520dandan-eng/lantern-labyrinth/reward.svg)](https://make.fun/bounty/best-maze-game-20261212-1200)
 
 A complete maze-escape game that runs **offline in a desktop browser from
 static files** — no build step, no network requests, no external assets.
